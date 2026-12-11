@@ -17,6 +17,8 @@
 (setq warning-minimum-level :error)
 (setq make-backup-files nil)
 (setq-default indent-tabs-mode nil)
+(setq truncate-lines t)
+
 
 (c-set-offset 'arglist-intro '+)
 (c-set-offset 'arglist-cont-nonempty '+)
@@ -36,11 +38,13 @@
   :config
   (load-theme 'gruber-darker))
 
-(add-to-list 'default-frame-alist '(font . "Fira Code-16"))
+
+(set-face-attribute 'default nil :family "Fira Code" :height 160)
+(set-fontset-font t 'unicode (font-spec :family "JuliaMono") nil 'prepend)
+
 ;; https://github.com/mickeynp/ligature.el/wiki
 (use-package ligature
   :ensure t
-  :load-path "path-to-ligature-repo"
   :config
   ;; Enable the "www" ligature in every possible major mode
   (ligature-set-ligatures 't '("www"))
@@ -105,7 +109,7 @@
                           ;; Fira code:
                           "Fl"  "Tl"  "fi"  "fj"  "fl"  "ft"
                           ;; The few not covered by the regexps.
-                          "{|"  "[|"  "]#"  "(*"  "}#"  "$>"  "^="))
+                          "{|"  "[|" "]#"  "(*"  "}#"  "$>"  "^="))
   ;; Enables ligature checks globally in all buffers. You can also do it
   ;; per mode with `ligature-mode'.
   (global-ligature-mode t))
@@ -156,6 +160,8 @@
 
 (global-set-key (kbd "C-,") 'rc/duplicate-line)
 
+(package-initialize)
+(global-company-mode)
 (add-hook 'after-init-hook 'global-company-mode)
 
 (use-package exec-path-from-shell
@@ -278,3 +284,42 @@
                  :link denote-typst-link-format
                  :link-in-context-regexp denote-typst-link-in-context-regexp))
   (setq denote-file-type 'typst))
+
+
+(use-package lsp-shader
+  :ensure t
+  :hook (text-mode . (lambda ()
+                       (require 'lsp-shader)
+                       (lsp-deferred))))
+
+(add-hook 'futhark-mode-hook
+          (lambda ()
+            (setq-local tab-width 2)
+            (setq-local standard-indent 2)
+            (setq-local indent-tabs-mode nil)))
+
+(use-package prop-menu
+  :ensure t)
+
+(add-to-list 'load-path (file-name-concat user-emacs-directory "local/idris2-mode/"))
+(require 'idris2-mode)
+
+(use-package uiua-mode
+  :mode "\\.ua\\'"
+  :ensure t)
+
+(with-eval-after-load 'lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(uiua-mode    . "uiua"))
+  (add-to-list 'lsp-language-id-configuration '(uiua-ts-mode . "uiua"))
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("uiua" "lsp"))
+    :activation-fn  (lsp-activate-on "uiua")
+    :server-id      'uiua-lsp
+    :major-modes    '(uiua-mode uiua-ts-mode))))
+(add-hook 'uiua-mode-hook #'lsp-deferred)
+
+(require 'uiua-input)
+(add-hook 'uiua-mode-hook
+          (lambda () (set-input-method "uiua")))
+
